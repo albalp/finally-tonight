@@ -1,0 +1,16 @@
+{
+  "name": "finally-tonight",
+  "version": "1.0.0",
+  "private": true,
+  "description": "FinallyTonight: filtra tu watchlist por las plataformas de streaming que tienes",
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "type": "module",
+  "packageManager": "bun@1.3.14",
+  "scripts": {
+    "dev:api": "cd apps/api && bun run dev",
+    "dev:web": "cd apps/web && bun run dev",
+    "install:all": "cd apps/api && bun install && cd ../web && bun install",
+    "build": "cd apps/web && bun run build",
+    "lint": "cd apps/web && bun run lint"
+  }
+}

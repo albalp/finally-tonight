@@ -1,0 +1,19 @@
+{
+  "name": "finally-tonight-api",
+  "version": "1.0.0",
+  "description": "API de FinallyTonight para filtrar watchlists por plataformas de streaming, país y otros criterios",
+  "module": "src/server.ts",
+  "type": "module",
+  "scripts": {
+    "dev": "bun run --hot src/server.ts",
+    "start": "bun run src/server.ts"
+  },
+  "dependencies": {
+    "cheerio": "^1.2.0",
+    "hono": "^4.6.0"
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.0"
+  },
+  "license": "PolyForm-Noncommercial-1.0.0"
+}
