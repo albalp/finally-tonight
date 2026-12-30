@@ -2,7 +2,7 @@
 
 Interfaz web de FinallyTonight, construida con React, Vite, Tailwind CSS y TanStack Query.
 
-La aplicación permite introducir los filtros de watchlist, país, plataformas, géneros y países de origen, y consume la API en `apps/api`.
+La aplicación permite seleccionar el `watchlist.csv` exportado desde Letterboxd, aplicar filtros de país, plataformas, géneros y países de origen, y consume la API en `apps/api`.
 
 ## Desarrollo
 

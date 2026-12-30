@@ -1,13 +1,13 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation } from '@tanstack/react-query'
 import { AlertCircle, Film as FilmIcon, Popcorn } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useState } from 'react'
 import { FilmCard } from './components/FilmCard'
 import { FilterPanel } from './components/FilterPanel'
-import { filterQuery, type Filters } from './lib/api'
+import { filterWatchlist, type Filters } from './lib/api'
 import { useLocalStorage } from './lib/useLocalStorage'
 
-const INITIAL: Filters = { username: '', country: 'MX', platforms: [], genres: [], originCountries: [] }
+const INITIAL: Filters = { country: 'MX', platforms: [], genres: [], originCountries: [] }
 
 function Skeletons() {
   return Array.from({ length: 12 }, (_, i) => (
@@ -16,13 +16,17 @@ function Skeletons() {
 }
 
 export default function App() {
-  const [filters, setFilters] = useLocalStorage<Filters>('filters', INITIAL)
-  const [submitted, setSubmitted] = useState<Filters | null>(null)
+  const [filters, setFilters] = useLocalStorage<Filters>('filters-v2', INITIAL)
+  const [csvFile, setCsvFile] = useState<File | null>(null)
 
-  const result = useQuery({
-    ...filterQuery(submitted ?? filters),
-    enabled: submitted !== null,
+  const result = useMutation({
+    mutationFn: ({ file, nextFilters }: { file: File; nextFilters: Filters }) => filterWatchlist(file, nextFilters),
   })
+
+  const handleFileChange = (file: File | null) => {
+    setCsvFile(file)
+    result.reset()
+  }
 
   return (
     <main className="mx-auto max-w-6xl space-y-8 px-4 py-10">
@@ -43,8 +47,12 @@ export default function App() {
       <FilterPanel
         value={filters}
         onChange={setFilters}
-        onSubmit={() => setSubmitted(filters)}
-        loading={result.isFetching}
+        file={csvFile}
+        onFileChange={handleFileChange}
+        onSubmit={() => {
+          if (csvFile) result.mutate({ file: csvFile, nextFilters: filters })
+        }}
+        loading={result.isPending}
       />
 
       <section aria-live="polite">
@@ -54,28 +62,36 @@ export default function App() {
           </div>
         )}
 
-        {result.isFetching && (
+        {result.isPending && (
           <>
-            <p className="mb-4 text-sm text-gray-500">Leyendo tu watchlist… la primera vez puede tardar un poco.</p>
+            <p className="mb-4 text-sm text-gray-500">Leyendo tu CSV y consultando TMDB… la primera vez puede tardar un poco.</p>
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
               <Skeletons />
             </div>
           </>
         )}
 
-        {result.isSuccess && !result.isFetching && (
+        {result.isSuccess && !result.isPending && (
           result.data.films.length === 0 ? (
             <div className="flex flex-col items-center gap-3 py-16 text-gray-500">
               <FilmIcon className="size-10" />
               {result.data.total === 0
-                ? `El watchlist de ${result.data.username} está vacío en Letterboxd.`
+                ? 'No se pudo resolver ninguna película válida del CSV contra TMDB.'
                 : 'Ninguna película cumple esos filtros. Prueba con menos.'}
             </div>
           ) : (
             <>
-              <p className="mb-4 text-sm text-gray-400">
-                <span className="font-semibold text-accent-soft">{result.data.count}</span> películas para ver ahora
-              </p>
+              <div className="mb-4 space-y-1 text-sm text-gray-400">
+                <p>
+                  <span className="font-semibold text-accent-soft">{result.data.count}</span> películas para ver ahora
+                </p>
+                <p className="text-xs text-gray-500">
+                  {result.data.importStats.valid} importadas
+                  {result.data.importStats.duplicates > 0 && ` · ${result.data.importStats.duplicates} duplicadas omitidas`}
+                  {result.data.importStats.invalidRows > 0 && ` · ${result.data.importStats.invalidRows} filas inválidas omitidas`}
+                  {result.data.importStats.unmatched > 0 && ` · ${result.data.importStats.unmatched} sin coincidencia en TMDB`}
+                </p>
+              </div>
               <motion.div layout className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
                 <AnimatePresence mode="popLayout">
                   {result.data.films.map((film) => (

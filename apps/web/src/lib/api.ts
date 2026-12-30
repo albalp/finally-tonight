@@ -4,7 +4,7 @@ export interface Film {
   id: string
   title: string
   year: number
-  letterboxdSlug: string
+  letterboxdUri: string
   tmdbId: number
   genres: string[]
   originCountries: string[]
@@ -13,26 +13,58 @@ export interface Film {
 }
 
 export interface Filters {
-  username: string
   country: string
   platforms: string[]
   genres: string[]
   originCountries: string[]
 }
 
+export interface ImportStats {
+  rows: number
+  valid: number
+  duplicates: number
+  invalidRows: number
+  unmatched: number
+}
+
 interface FilterResponse {
-  username: string
   country: string
+  importStats: ImportStats
   total: number
   count: number
   films: Film[]
 }
 
-async function getJson<T>(url: string): Promise<T> {
-  const res = await fetch(url)
+export const MAX_WATCHLIST_FILE_SIZE = 2 * 1024 * 1024
+
+async function parseResponse<T>(res: Response): Promise<T> {
   const body = await res.json().catch(() => ({}))
   if (!res.ok) throw new Error(body.error ?? `Error ${res.status}`)
   return body as T
+}
+
+async function getJson<T>(url: string): Promise<T> {
+  return parseResponse<T>(await fetch(url))
+}
+
+export async function filterWatchlist(file: File, filters: Filters): Promise<FilterResponse> {
+  if (!file.name.toLowerCase().endsWith('.csv')) {
+    throw new Error('Selecciona el archivo watchlist.csv exportado desde Letterboxd.')
+  }
+  if (file.size === 0) {
+    throw new Error('El archivo CSV está vacío.')
+  }
+  if (file.size > MAX_WATCHLIST_FILE_SIZE) {
+    throw new Error('El archivo supera el máximo permitido de 2 MB.')
+  }
+
+  const csv = await file.text()
+  const res = await fetch('/api/filter', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ csv, ...filters }),
+  })
+  return parseResponse<FilterResponse>(res)
 }
 
 export const providersQuery = (country: string) =>
@@ -41,20 +73,7 @@ export const providersQuery = (country: string) =>
     queryFn: async () => (await getJson<{ platforms: string[] }>(`/api/providers?country=${country}`)).platforms,
   })
 
-export const filterQuery = (f: Filters) =>
-  queryOptions({
-    queryKey: ['filter', f],
-    queryFn: () => {
-      const params = new URLSearchParams({ username: f.username, country: f.country })
-      if (f.platforms.length) params.set('platforms', f.platforms.join(','))
-      if (f.genres.length) params.set('genres', f.genres.join(','))
-      if (f.originCountries.length) params.set('originCountries', f.originCountries.join(','))
-      return getJson<FilterResponse>(`/api/filter?${params}`)
-    },
-  })
-
 export const posterUrl = (path: string, size: 'w342' | 'w500' = 'w342') => `https://image.tmdb.org/t/p/${size}${path}`
-export const letterboxdUrl = (slug: string) => `https://letterboxd.com/film/${slug}/`
 
 export const COUNTRIES = [
   ['MX', 'México'], ['US', 'Estados Unidos'], ['ES', 'España'], ['AR', 'Argentina'], ['CO', 'Colombia'],

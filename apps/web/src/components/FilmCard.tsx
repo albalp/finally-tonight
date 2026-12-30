@@ -1,12 +1,12 @@
 import { Clapperboard } from 'lucide-react'
 import { motion } from 'motion/react'
-import { letterboxdUrl, posterUrl, type Film } from '../lib/api'
+import { posterUrl, type Film } from '../lib/api'
 
 export function FilmCard({ film }: { film: Film }) {
   return (
     <motion.a
       layout
-      href={letterboxdUrl(film.letterboxdSlug)}
+      href={film.letterboxdUri}
       target="_blank"
       rel="noreferrer"
       initial={{ opacity: 0, y: 16, scale: 0.97 }}

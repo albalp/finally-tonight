@@ -4,9 +4,7 @@ import { sleep } from "./cache";
 const TMDB_BASE_URL = "https://api.themoviedb.org/3";
 const MAX_RETRIES = 3;
 
-// Wrapper de fetch para TMDB: agrega la api_key y reintenta (con backoff simple)
-// solo ante 429 (rate limit). No reintenta agresivamente en loop: máximo
-// MAX_RETRIES intentos, y si sigue fallando se propaga el error.
+// Adds the API key and retries 429 responses with limited backoff.
 async function tmdbFetch(path: string, params: Record<string, string> = {}): Promise<any> {
   const apiKey = getTmdbApiKey();
   const url = new URL(`${TMDB_BASE_URL}${path}`);
@@ -71,8 +69,7 @@ export interface TmdbRegionProvider {
   provider_name: string;
 }
 
-// Busca una película por título (+año opcional) y devuelve el mejor match:
-// prioriza coincidencia exacta de año de estreno, si no, el primer resultado.
+// Prefer an exact release-year match when available.
 export async function searchMovie(title: string, year?: number): Promise<TmdbSearchResult | undefined> {
   const data = await tmdbFetch("/search/movie", {
     query: title,
@@ -100,8 +97,6 @@ export async function getWatchProviders(tmdbId: number): Promise<TmdbWatchProvid
   return tmdbFetch(`/movie/${tmdbId}/watch/providers`);
 }
 
-// Lista todos los proveedores de streaming disponibles en una región (no
-// depende de una película en particular). Útil para GET /api/providers.
 export async function getRegionProviders(country: string): Promise<TmdbRegionProvider[]> {
   const data = await tmdbFetch("/watch/providers/movie", { watch_region: country });
   return data.results ?? [];

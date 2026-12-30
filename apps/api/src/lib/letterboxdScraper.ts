@@ -5,9 +5,7 @@ import { sleep } from "./cache";
 
 const LETTERBOXD_BASE_URL = "https://letterboxd.com";
 
-// Tope de páginas de seguridad: evita loops largos/infinitos si algo en el
-// parseo falla silenciosamente. Un watchlist de >30 páginas (~800+ películas)
-// es un caso extremo; si lo necesitas, sube este número a mano.
+// Safety cap against parser failures or unusually large watchlists.
 const MAX_PAGES = 30;
 
 export interface ScrapedFilm {
@@ -16,11 +14,7 @@ export interface ScrapedFilm {
   slug: string;
 }
 
-// Reglas de robots.txt de letterboxd.com para "User-agent: *" (revisado a mano
-// el día de esta implementación). Las rutas de watchlist (/<user>/watchlist/ y
-// /<user>/watchlist/page/N/) NO están en esta lista, así que están permitidas.
-// Si Letterboxd cambia su robots.txt, esta función dejará de reflejar la
-// realidad — por eso NO se reintenta nada raro automáticamente, solo se loguea.
+// Snapshot of Letterboxd robots.txt rules. Watchlist paths were allowed when written.
 const DISALLOWED_PATTERNS = [
   /\/[^/]+\/by\//,
   /\/[^/]+\/popular\/this\//,
@@ -60,14 +54,9 @@ async function fetchWatchlistPage(username: string, page: number): Promise<{ sta
   return { status: res.status, html: res.status === 200 ? await res.text() : "" };
 }
 
-// Heurística para detectar watchlist privado: el username existe (200 OK) pero
-// la página no trae el listado de pósters y menciona "private" en el texto
-// visible. La copia exacta de Letterboxd puede cambiar con el tiempo; si esta
-// heurística deja de funcionar, ajústala aquí (no hay forma de confirmarlo
-// con una API oficial).
+// Best-effort private-watchlist detection; Letterboxd markup and copy can change.
 function looksLikePrivateWatchlist($: cheerio.CheerioAPI): boolean {
-  // Se excluye script/style: el JS inline de Letterboxd contiene la palabra
-  // "private" en todas las páginas y causaba falsos positivos.
+  // Inline scripts mention "private" and can cause false positives.
   const bodyText = $("body").clone().find("script, style, noscript").remove().end().text().toLowerCase();
   const hasPosterGrid = $("[data-item-slug], .poster-container, .film-poster").length > 0;
   if (hasPosterGrid || $(".empty-text").length > 0) return false;
@@ -77,7 +66,7 @@ function looksLikePrivateWatchlist($: cheerio.CheerioAPI): boolean {
 function parseFilmsFromPage($: cheerio.CheerioAPI): ScrapedFilm[] {
   const films: ScrapedFilm[] = [];
 
-  // Markup actual (2026): componente React "LazyPoster".
+  // Current LazyPoster markup.
   $("[data-item-slug]").each((_, el) => {
     const node = $(el);
     const slug = node.attr("data-item-slug");
@@ -93,8 +82,7 @@ function parseFilmsFromPage($: cheerio.CheerioAPI): ScrapedFilm[] {
 
   if (films.length > 0) return films;
 
-  // Fallback a markup legacy, por si el proyecto corre contra una versión
-  // vieja de Letterboxd o el rollout de LazyPoster no llegó a esa cuenta.
+  // Legacy poster markup fallback.
   $(".film-poster[data-film-slug], .poster[data-film-slug]").each((_, el) => {
     const node = $(el);
     const slugPath = node.attr("data-film-slug") ?? node.attr("data-target-link");
@@ -107,9 +95,7 @@ function parseFilmsFromPage($: cheerio.CheerioAPI): ScrapedFilm[] {
   return films;
 }
 
-// Scrapea el watchlist público completo de un usuario, paginando hasta que no
-// haya más resultados. Aplica un delay entre requests para no golpear
-// Letterboxd de forma agresiva.
+// Fetches public watchlist pages with a delay between requests.
 export async function scrapeWatchlist(username: string): Promise<ScrapedFilm[]> {
   const allFilms: ScrapedFilm[] = [];
 
@@ -120,7 +106,7 @@ export async function scrapeWatchlist(username: string): Promise<ScrapedFilm[]> 
 
     if (status === 404) {
       if (page === 1) throw new LetterboxdNotFoundError(username, "not_found");
-      break; // se acabaron las páginas
+      break;
     }
     if (status !== 200) {
       throw new Error(`Letterboxd respondió ${status} al pedir la página ${page} del watchlist de "${username}"`);
@@ -137,7 +123,6 @@ export async function scrapeWatchlist(username: string): Promise<ScrapedFilm[]> 
 
     allFilms.push(...films);
 
-    // Si la página no trae un link a "siguiente página", no hace falta seguir.
     const hasNextPage = $(`a.next, a[href*="/watchlist/page/${page + 1}/"]`).length > 0;
     if (!hasNextPage) break;
   }

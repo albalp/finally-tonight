@@ -16,7 +16,7 @@ apps/
 
 Version 1.0 is being prepared for its first public deployment.
 
-Important: the current implementation still contains the original prototype that reads public Letterboxd watchlists through scraping. That mode is temporarily kept only as a local reference/experiment and **must not be enabled or documented as a production mode**. Letterboxd's current terms do not allow automated extraction unless explicitly authorized. The public version must migrate to manual imports of the `watchlist.csv` file that each user can export from their own Letterboxd account.
+The public flow imports the `watchlist.csv` file that each user can export manually from their own Letterboxd account. The original scraping prototype is still present only as a local reference/experiment, is disabled by default, and **must not be enabled in production**. Letterboxd's current terms do not allow automated extraction unless explicitly authorized.
 
 ## Requirements
 
@@ -60,6 +60,15 @@ bun run dev:web
 
 During development, Vite proxies `/api` to `localhost:3000`.
 
+## Importing a watchlist
+
+1. Sign in to Letterboxd and open <https://letterboxd.com/user/exportdata/>.
+2. Download and unzip the data export.
+3. In FinallyTonight, select the extracted `watchlist.csv` file.
+4. Choose your streaming country, platforms, and optional filters.
+
+The CSV must include the columns `Date`, `Name`, `Year`, and `Letterboxd URI`. The current version accepts files up to 2 MB and up to 1,000 valid films. The file is processed in memory to resolve the current request and is not stored in a database.
+
 ## Root scripts
 
 ```bash
@@ -67,6 +76,7 @@ bun run dev:api      # API with hot reload
 bun run dev:web      # Vite frontend
 bun run build        # production build of the web app
 bun run lint         # lint the web app
+bun run test         # run API tests
 bun run install:all  # install API and web dependencies
 ```
 
@@ -74,7 +84,7 @@ bun run install:all  # install API and web dependencies
 
 - Movie metadata and images: TMDB
 - Streaming availability: JustWatch, accessed through TMDB's watch providers endpoint
-- Watchlist: currently the scraping prototype; public target: a file manually exported by each user
+- Watchlist: `watchlist.csv`, manually exported by each user from Letterboxd's data export ZIP
 
 Before deployment, the required TMDB and JustWatch attribution must be added. This includes the notice that FinallyTonight is not endorsed or certified by TMDB, and visible JustWatch attribution wherever availability data is displayed.
 
@@ -90,7 +100,7 @@ Before deployment, the required TMDB and JustWatch attribution must be added. Th
 ### 1.0 — deployable foundation
 
 - Monorepo and FinallyTonight branding
-- `watchlist.csv` import as the public mode
+- `watchlist.csv` import as the public mode (implemented)
 - Basic SEO, privacy notice, terms, and attribution
 - Rate limiting, validation, and API hardening
 - Initial deployment to a free hosting subdomain

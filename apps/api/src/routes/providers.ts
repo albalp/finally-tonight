@@ -3,7 +3,6 @@ import { listPlatformsForCountry } from "../data/providers";
 
 export const providersRouter = new Hono();
 
-// GET /api/providers?country=MX
 providersRouter.get("/", async (c) => {
   const country = c.req.query("country") || "MX";
 

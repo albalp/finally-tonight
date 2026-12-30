@@ -1,5 +1,3 @@
-// Errores de dominio compartidos entre data layer y routers.
-
 export class LetterboxdNotFoundError extends Error {
   constructor(username: string, reason: "not_found" | "private") {
     super(

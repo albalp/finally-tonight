@@ -1,8 +1,4 @@
-// Cache en memoria muy simple con TTL, suficiente para la versión actual de FinallyTonight.
-// No hay refresh automático en background: cada entrada expira "de forma pasiva"
-// la próxima vez que se consulta después del TTL (no hay ningún cron/interval
-// corriendo solo). Si en algún momento se agrega un refresh periódico, debe
-// documentarse explícitamente aquí y en el README.
+// Passive in-memory TTL cache. Entries are refreshed only when requested after expiring.
 export class TtlCache<T> {
   private store = new Map<string, { value: T; expiresAt: number }>();
 

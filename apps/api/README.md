@@ -6,15 +6,16 @@ Actualmente resuelve películas contra TMDB y consulta disponibilidad de streami
 
 ## Endpoints
 
-- `GET /api/watchlist/:username`
+- `POST /api/filter`: modo público. Recibe JSON con `csv`, `country`, `platforms`, `genres` y `originCountries`.
 - `GET /api/providers?country=MX`
-- `GET /api/filter?username=alba&country=MX&platforms=Netflix,Max&genres=Fantasy&originCountries=MX`
+- `GET /api/watchlist/:username`: prototipo experimental, desactivado por defecto.
+- `GET /api/filter?username=...`: prototipo experimental, desactivado por defecto.
 
-## Advertencia sobre Letterboxd
+## Letterboxd
 
-La implementación de `/api/watchlist/:username` y parte de `/api/filter` todavía depende del prototipo que scrapea watchlists públicos de Letterboxd. Ese modo queda temporalmente como referencia/experimento local, pero **no es apto para producción pública**: los términos actuales de Letterboxd no permiten extracción automatizada salvo autorización.
+El modo público usa el `watchlist.csv` exportado manualmente por cada usuaria desde el ZIP de datos de Letterboxd. El CSV debe incluir `Date`, `Name`, `Year` y `Letterboxd URI`; se validan tamaño, columnas, URLs, duplicados y un máximo de 1,000 películas válidas.
 
-La versión pública debe cambiar a importación manual del `watchlist.csv` exportado por cada usuaria desde su propia cuenta.
+El scraping de watchlists públicos permanece solo como referencia/experimento local y requiere `ENABLE_LETTERBOXD_SCRAPER=true`. **No debe activarse en producción**: los términos actuales de Letterboxd no permiten extracción automatizada salvo autorización.
 
 ## Configuración
 
@@ -26,6 +27,7 @@ cp .env.example .env
 Variables:
 
 - `TMDB_API_KEY`: obligatoria, solo en backend
+- `ENABLE_LETTERBOXD_SCRAPER`: opcional, default desactivado; solo para el prototipo local de scraping
 - `SCRAPER_USER_AGENT`: opcional, solo relevante para el prototipo local de scraping
 - `SCRAPER_DELAY_MS`: opcional, default 600
 - `PORT`: opcional, default 3000
@@ -43,7 +45,7 @@ La API escucha en `http://localhost:3000`.
 
 El caché actual es en memoria y pasivo:
 
-- watchlists: 12 minutos
+- watchlists/importaciones CSV resueltas: 12 minutos
 - disponibilidad/proveedores: 6 horas
 
 No hay trabajos en segundo plano. Las entradas expiran y se recalculan en la siguiente solicitud.

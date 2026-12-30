@@ -1,12 +1,14 @@
 import { useQuery } from '@tanstack/react-query'
-import { Loader2, Search } from 'lucide-react'
-import { useDeferredValue, useState, type SubmitEventHandler } from 'react'
+import { Loader2, Search, Upload } from 'lucide-react'
+import { useDeferredValue, useState, type ChangeEventHandler, type SubmitEventHandler } from 'react'
 import { COUNTRIES, GENRES, providersQuery, type Filters } from '../lib/api'
 import { Chip } from './Chip'
 
 interface Props {
   value: Filters
   onChange: (next: Filters) => void
+  file: File | null
+  onFileChange: (file: File | null) => void
   onSubmit: () => void
   loading: boolean
 }
@@ -23,7 +25,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   )
 }
 
-export function FilterPanel({ value, onChange, onSubmit, loading }: Props) {
+export function FilterPanel({ value, onChange, file, onFileChange, onSubmit, loading }: Props) {
   const providers = useQuery(providersQuery(value.country))
   const [search, setSearch] = useState('')
   const deferredSearch = useDeferredValue(search).toLowerCase()
@@ -35,42 +37,58 @@ export function FilterPanel({ value, onChange, onSubmit, loading }: Props) {
 
   const set = <K extends keyof Filters>(key: K, v: Filters[K]) => onChange({ ...value, [key]: v })
 
+  const handleFileChange: ChangeEventHandler<HTMLInputElement> = (e) => {
+    onFileChange(e.target.files?.[0] ?? null)
+    e.target.value = ''
+  }
+
   const handleSubmit: SubmitEventHandler<HTMLFormElement> = (e) => {
     e.preventDefault()
-    if (value.username.trim()) onSubmit()
+    if (file) onSubmit()
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6 rounded-2xl border border-line bg-panel/60 p-5 ">
-      <div className="grid gap-3 sm:grid-cols-[1fr_auto_auto]">
-        <div className="flex items-center rounded-xl border border-line bg-ink px-3 focus-within:border-accent">
-          <span className="text-gray-500">letterboxd.com/</span>
-          <input
-            value={value.username}
-            onChange={(e) => set('username', e.target.value.trim())}
-            placeholder="tu_usuario"
-            autoFocus
-            className="w-full bg-transparent py-3 outline-none placeholder:text-gray-600"
-          />
+    <form onSubmit={handleSubmit} className="space-y-6 rounded-2xl border border-line bg-panel/60 p-5">
+      <div className="space-y-2">
+        <div className="grid gap-3 lg:grid-cols-[1fr_auto_auto]">
+          <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-line bg-ink px-4 py-3 transition focus-within:border-accent hover:border-accent">
+            <input type="file" accept=".csv,text/csv" onChange={handleFileChange} className="sr-only" />
+            <Upload className="size-5 shrink-0 text-accent-soft" />
+            <span className="min-w-0">
+              <span className="block truncate font-medium text-gray-100">
+                {file ? file.name : 'Selecciona watchlist.csv'}
+              </span>
+              <span className="block text-xs text-gray-500">
+                {file ? `${(file.size / 1024).toFixed(1)} KB listos para filtrar` : 'Descomprime el ZIP de Letterboxd y elige este archivo'}
+              </span>
+            </span>
+          </label>
+          <select
+            value={value.country}
+            onChange={(e) => onChange({ ...value, country: e.target.value, platforms: [] })}
+            aria-label="País de streaming"
+            className="rounded-xl border border-line bg-ink px-3 py-3 outline-none focus:border-accent"
+          >
+            {COUNTRIES.map(([code, name]) => (
+              <option key={code} value={code}>{name}</option>
+            ))}
+          </select>
+          <button
+            type="submit"
+            disabled={loading || !file}
+            className="flex items-center justify-center gap-2 rounded-xl bg-accent px-6 py-3 font-semibold text-white transition hover:bg-indigo disabled:opacity-40"
+          >
+            {loading ? <Loader2 className="size-4 animate-spin" /> : <Search className="size-4" />}
+            Filtrar
+          </button>
         </div>
-        <select
-          value={value.country}
-          onChange={(e) => onChange({ ...value, country: e.target.value, platforms: [] })}
-          aria-label="País de streaming"
-          className="rounded-xl border border-line bg-ink px-3 py-3 outline-none focus:border-accent"
-        >
-          {COUNTRIES.map(([code, name]) => (
-            <option key={code} value={code}>{name}</option>
-          ))}
-        </select>
-        <button
-          type="submit"
-          disabled={loading || !value.username}
-          className="flex items-center justify-center gap-2 rounded-xl bg-accent px-6 py-3 font-semibold text-white transition hover:bg-indigo disabled:opacity-40"
-        >
-          {loading ? <Loader2 className="size-4 animate-spin" /> : <Search className="size-4" />}
-          Filtrar
-        </button>
+        <p className="text-xs text-gray-500">
+          Exporta tus datos desde{' '}
+          <a href="https://letterboxd.com/user/exportdata/" target="_blank" rel="noreferrer" className="text-accent-soft underline underline-offset-2">
+            Letterboxd
+          </a>
+          , descomprime el ZIP y selecciona <code>watchlist.csv</code>. El archivo se procesa para esta consulta; no se guarda en una base de datos.
+        </p>
       </div>
 
       <Section title={`Mis plataformas${value.platforms.length ? ` · ${value.platforms.length}` : ''}`}>

@@ -2,31 +2,29 @@ export interface WatchlistFilm {
   id: string;
   title: string;
   year: number;
-  letterboxdSlug: string;
+  letterboxdUri: string;
   tmdbId: number;
   genres: string[];
-  originCountries: string[]; // países de producción, ej: ["MX", "US"]
-  posterPath?: string | null; // ruta TMDB del póster, ej: "/abc.jpg"
+  originCountries: string[]; // ISO 3166-1 production countries
+  posterPath?: string | null; // TMDB poster path
 }
 
-// Disponibilidad de una película en un país específico:
-// qué proveedores la tienen y bajo qué tipo (suscripción, renta, compra)
+export interface WatchlistImportStats {
+  rows: number;
+  valid: number;
+  duplicates: number;
+  invalidRows: number;
+  unmatched: number;
+}
+
 export interface ProviderAvailability {
   tmdbId: number;
-  country: string; // ISO 3166-1, ej: "MX"
-  flatrate: string[]; // incluida en suscripción, ej: ["Netflix", "Max"]
+  country: string; // ISO 3166-1 country code
+  flatrate: string[]; // subscription providers
   rent: string[];
   buy: string[];
 }
 
-export interface FilterQuery {
-  username: string;
-  country: string;
-  platforms?: string[]; // plataformas a las que el user tiene membresía
-  genres?: string[];
-  originCountries?: string[];
-}
-
 export interface FilterResultItem extends WatchlistFilm {
-  availableOn: string[]; // subconjunto de "platforms" donde sí está en flatrate
+  availableOn: string[]; // selected platforms offering the film
 }
