@@ -1,53 +1,55 @@
 # FinallyTonight
 
-FinallyTonight te ayuda a decidir qué ver hoy: filtra un watchlist de películas por las plataformas de streaming que realmente tienes disponibles en tu país.
+**English** · [Español](README.es.md)
 
-Este repositorio es un monorepo pequeño con dos aplicaciones:
+FinallyTonight helps you decide what to watch tonight: it filters a movie watchlist by the streaming platforms you actually have available in your country.
+
+This repository is a small monorepo with two applications:
 
 ```text
 apps/
-  web/  # interfaz React + Vite
-  api/  # API Bun + Hono
+  web/  # React + Vite frontend
+  api/  # Bun + Hono API
 ```
 
-## Estado del proyecto
+## Project status
 
-Versión 1.0 en preparación para su primer despliegue público.
+Version 1.0 is being prepared for its first public deployment.
 
-Importante: la implementación actual todavía contiene el prototipo original que lee watchlists públicos de Letterboxd mediante scraping. Ese modo se conserva temporalmente solo como referencia/experimento local y **no debe activarse ni documentarse como modo de producción**. Los términos actuales de Letterboxd no permiten extracción automatizada salvo autorización. La versión pública debe migrar a importación manual del `watchlist.csv` que cada usuaria puede exportar desde su propia cuenta de Letterboxd.
+Important: the current implementation still contains the original prototype that reads public Letterboxd watchlists through scraping. That mode is temporarily kept only as a local reference/experiment and **must not be enabled or documented as a production mode**. Letterboxd's current terms do not allow automated extraction unless explicitly authorized. The public version must migrate to manual imports of the `watchlist.csv` file that each user can export from their own Letterboxd account.
 
-## Requisitos
+## Requirements
 
-- [Bun](https://bun.sh) 1.3 o superior
-- Una API key v3 de [TMDB](https://www.themoviedb.org/settings/api)
+- [Bun](https://bun.sh) 1.3 or later
+- A v3 API key from [TMDB](https://www.themoviedb.org/settings/api)
 
-## Configuración local
+## Local setup
 
-Instala dependencias de ambas aplicaciones:
+Install dependencies for both applications:
 
 ```bash
 bun run install:all
 ```
 
-Configura la API:
+Configure the API:
 
 ```bash
 cd apps/api
 cp .env.example .env
-# Edita .env y agrega TMDB_API_KEY
+# Edit .env and add TMDB_API_KEY
 ```
 
-Nunca subas `.env` al repositorio.
+Never commit `.env` to the repository.
 
-## Ejecutar en desarrollo
+## Run in development
 
-En una terminal:
+In one terminal:
 
 ```bash
 bun run dev:api
 ```
 
-En otra terminal:
+In another terminal:
 
 ```bash
 bun run dev:web
@@ -56,53 +58,53 @@ bun run dev:web
 - API: <http://localhost:3000>
 - Web: <http://localhost:5173>
 
-Vite proxifica `/api` hacia `localhost:3000` durante desarrollo.
+During development, Vite proxies `/api` to `localhost:3000`.
 
-## Scripts raíz
+## Root scripts
 
 ```bash
-bun run dev:api      # API con hot reload
-bun run dev:web      # frontend Vite
-bun run build        # build de producción de la web
-bun run lint         # lint de la web
-bun run install:all  # instalar dependencias de api y web
+bun run dev:api      # API with hot reload
+bun run dev:web      # Vite frontend
+bun run build        # production build of the web app
+bun run lint         # lint the web app
+bun run install:all  # install API and web dependencies
 ```
 
-## Fuentes de datos
+## Data sources
 
-- Metadatos de películas e imágenes: TMDB
-- Disponibilidad por plataforma: JustWatch, accedida mediante el endpoint de watch providers de TMDB
-- Watchlist: actualmente prototipo con scraping; objetivo público: archivo exportado manualmente por la usuaria
+- Movie metadata and images: TMDB
+- Streaming availability: JustWatch, accessed through TMDB's watch providers endpoint
+- Watchlist: currently the scraping prototype; public target: a file manually exported by each user
 
-Antes del deploy habrá que añadir las atribuciones exigidas por TMDB y JustWatch, incluyendo el aviso de que FinallyTonight no está respaldado ni certificado por TMDB, y la atribución visible de JustWatch donde se muestre disponibilidad.
+Before deployment, the required TMDB and JustWatch attribution must be added. This includes the notice that FinallyTonight is not endorsed or certified by TMDB, and visible JustWatch attribution wherever availability data is displayed.
 
-## Seguridad
+## Security
 
-- `TMDB_API_KEY` existe únicamente en el backend.
-- La web no debe usar variables `VITE_` para secretos: todo lo compilado en el frontend es público.
-- Los archivos `.env` están ignorados; solo se versionan ejemplos sin valores.
-- Antes de cada release conviene ejecutar un escaneo de secretos sobre el árbol completo.
+- `TMDB_API_KEY` exists only in the backend.
+- The web app must not use `VITE_` variables for secrets: anything compiled into the frontend bundle is public.
+- `.env` files are ignored; only examples without values are committed.
+- Run a secret scan over the complete tree before every release.
 
-## Roadmap resumido
+## Roadmap
 
-### 1.0 — base desplegable
+### 1.0 — deployable foundation
 
-- Monorepo y branding FinallyTonight
-- Importación de `watchlist.csv` como modo público
-- SEO básico, privacidad, términos y atribuciones
-- Rate limiting, validación y endurecimiento de API
-- Deploy inicial en subdominio gratuito
+- Monorepo and FinallyTonight branding
+- `watchlist.csv` import as the public mode
+- Basic SEO, privacy notice, terms, and attribution
+- Rate limiting, validation, and API hardening
+- Initial deployment to a free hosting subdomain
 
-### 2.0 — filtros con evidencia
+### 2.0 — evidence-based filters
 
-- Clasificación por edad/apto para familia según fuente y país
-- Contenido sexual reportado con fuente explícita y estado de confianza
-- Información legal verificada sobre personas, solo con trazabilidad y sin inferencias
+- Age rating/family suitability by source and country
+- Reported sexual content with an explicit source and confidence state
+- Verified legal information about people, only with traceability and no inference
 
-Todos los filtros nuevos usarán estados explícitos `sí / no / sin datos`. La ausencia de información nunca se mostrará como contenido apto, limpio o sin controversias.
+All new filters will use explicit `yes / no / unknown` states. Missing information will never be shown as suitable, clean, or controversy-free content.
 
-## Licencia
+## License
 
-El código se distribuye bajo [PolyForm Noncommercial License 1.0.0](https://polyformproject.org/licenses/noncommercial/1.0.0). Permite uso, copia, modificación y redistribución no comerciales. El uso comercial requiere una licencia separada de la titular.
+The code is distributed under the [PolyForm Noncommercial License 1.0.0](https://polyformproject.org/licenses/noncommercial/1.0.0). It allows noncommercial use, copying, modification, and redistribution. Commercial use requires a separate license from the rightsholder.
 
-Ver `LICENSE`.
+See `LICENSE`.
